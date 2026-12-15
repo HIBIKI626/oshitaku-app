@@ -493,8 +493,13 @@ button {
 .card.horizontal {
   flex-direction: row;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 6px 16px;
+  gap: 0;
+  padding: 6px 14px;
+}
+/* 古い iPad は flex の gap が効かないので、すきまは margin で作る */
+.card.horizontal .card-emoji {
+  flex: none;
+  margin-right: 10px;
 }
 .card.horizontal .card-label {
   text-align: left;
@@ -503,11 +508,16 @@ button {
   flex-direction: column;
   padding: 10px;
 }
+/* 文字の大きさは OshitakuApp.tsx で実際に測って、はみ出さないところまで小さくする */
 .col-grid .card-label {
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 100%;
+  max-height: 100%;
+  line-height: 1.15;
+  word-break: break-all;
 }
 .col-grid .stamp {
   border-width: 4px;

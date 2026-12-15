@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type TabKey = "morning" | "night";
 // group：そのタブの中の何番目の時間帯（GROUPS の並び）に入るか。省略時は 0
@@ -101,6 +101,34 @@ export default function OshitakuApp() {
   const areaRef = useRef<HTMLElement | null>(null);
   const [area, setArea] = useState({ w: 0, h: 0 });
 
+  // 文字がカードに収まっているかを実際に測り、はみ出していたら小さくする（毎回の表示のあと）。
+  // 計算だけだと iPad の文字や絵文字の幅の違いで切れることがあるため、最後は実物で合わせる。
+  // ①1行のまま小さくする → ②それでも入らなければ2行に折り返してさらに小さくする
+  useLayoutEffect(() => {
+    const labels = areaRef.current?.querySelectorAll<HTMLElement>(".card-label");
+    labels?.forEach((el) => {
+      // 毎回「計算した大きさ」から測り直す（名前を短くしたときに元の大きさへ戻すため）
+      const start = Number(el.dataset.base) || parseFloat(el.style.fontSize) || 24;
+      el.style.fontSize = `${start}px`;
+      const tooBig = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+      el.style.whiteSpace = "nowrap";
+      let size = start;
+      const floor1 = Math.max(16, Math.floor(start * 0.7));
+      while (tooBig() && size > floor1) {
+        size -= 1;
+        el.style.fontSize = `${size}px`;
+      }
+      if (!tooBig()) return;
+      el.style.whiteSpace = "normal";
+      size = start;
+      el.style.fontSize = `${size}px`;
+      while (tooBig() && size > 10) {
+        size -= 1;
+        el.style.fontSize = `${size}px`;
+      }
+    });
+  });
+
   useEffect(() => {
     const el = areaRef.current;
     if (!el) return;
@@ -175,7 +203,7 @@ export default function OshitakuApp() {
         <span className="card-emoji" style={{ fontSize: size.emoji }}>
           {item.emoji}
         </span>
-        <span className="card-label" style={{ fontSize: size.label }}>
+        <span className="card-label" data-base={size.label} style={{ fontSize: size.label }}>
           {item.label}
         </span>
         {isDone && (
