@@ -23,7 +23,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 🚨 GitHub Pages・Public リポジトリ・認証なしでの公開は、オーナーの判断による社内ルールの**例外**（2026-12-15・対象はこのアプリだけ）。勝手に Private に戻したり Cloudflare に移したりしない。逆に、この例外を他のアプリに広げない。
 - 例外の前提：個人情報・秘密の値を一切入れない（リポジトリも公開URLも誰でも見られる）。前提が崩れる変更（ログイン・サーバー・個人情報の保存など）が必要になったら、作業を止めてオーナーに相談する。
 - サイトは `/oshitaku-app/` の下に置かれる（`next.config.ts` の `basePath`）。画像などのパスを書くときは、これを付けるか相対パスにする。
-- データは iPad の localStorage のみ（キー：`oshitaku:items:v2` / `oshitaku:done:v1`）。サーバーやデータベースを追加しない。
+- データは iPad の localStorage のみ（キー：`oshitaku:items:v2` / `oshitaku:done:v1` / `oshitaku:morningVer`＝あさの初期項目を入れかえた版の印。あさの初期値を作り直すときはこの値を上げる）。サーバーやデータベースを追加しない。
 - APIキー・パスワード・トークンをコードやこのリポジトリに書かない（このアプリは秘密の値を使わない作り）。
 - 子どもの本名・写真・個人情報をコードやリポジトリに入れない。カードの絵は絵文字（またはイラスト）を使う。
 - 独自のパスワード／PIN 認証を作らない。設定画面の「⚙️長押し」は子どもの誤操作よけで、認証ではない。
