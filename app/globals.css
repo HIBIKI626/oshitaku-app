@@ -7,6 +7,7 @@
 html,
 body {
   height: 100%;
+  background: #fff7e8;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
@@ -29,6 +30,7 @@ button {
 
 /* ---------- 画面全体（タブで色が変わる） ---------- */
 .app {
+  min-height: 100vh;
   min-height: 100dvh;
   padding: 20px 24px 40px;
   transition: background 0.4s;
@@ -400,4 +402,23 @@ button {
   padding: 12px;
   border-radius: 12px;
   background: #f3f0ea;
+}
+
+/* ---------- 動かなかったときのお知らせ（古い iPad 用） ---------- */
+.boot-msg {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 30%;
+  padding: 24px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #3b2f2a;
+}
+.boot-sub {
+  margin-top: 12px;
+  font-size: 18px;
+  font-weight: normal;
+  word-break: break-all;
 }
