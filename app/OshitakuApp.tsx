@@ -97,6 +97,27 @@ export default function OshitakuApp() {
   });
   const [settings, setSettings] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  // カードを並べる場所の大きさ（項目が増えても1画面に収まるよう、ここからカードの大きさを決める）
+  const areaRef = useRef<HTMLElement | null>(null);
+  const [area, setArea] = useState({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const update = () => setArea({ w: el.clientWidth, h: el.clientHeight });
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    // 古い iPad（ResizeObserver が無い）向け
+    const raf = requestAnimationFrame(update);
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   // ホーム画面から開き直したときに、日付が変わっていればチェックをまっさらに戻し、タブも時刻に合わせる
   useEffect(() => {
@@ -123,8 +144,13 @@ export default function OshitakuApp() {
   const count = list.filter((i) => doneIds.includes(i.id)).length;
 
   const groups = GROUPS[tab];
-  // 列の中のカードの並び：4こ以上なら2列、それ以外は1列
-  const colsOf = (g: number) => (list.filter((i) => groupOf(i) === g).length >= 4 ? 2 : 1);
+  const split = groups.length > 1;
+  const layout = computeLayout(
+    groups.map((_, g) => list.filter((i) => groupOf(i) === g)),
+    groups.map((grp) => !!grp.title),
+    area,
+    split,
+  );
   const isNow = (grp: Group) => {
     if (grp.start === undefined || grp.end === undefined) return false;
     const h = new Date().getHours();
@@ -137,18 +163,26 @@ export default function OshitakuApp() {
     setDone({ ...base, [tab]: [] });
   };
 
-  const renderCard = (item: Item) => {
+  const renderCard = (item: Item, size: CardSize) => {
     const isDone = doneIds.includes(item.id);
     return (
       <button
         key={item.id}
-        className={`card ${isDone ? "done" : ""}`}
+        className={`card ${size.vertical ? "vertical" : "horizontal"} ${isDone ? "done" : ""}`}
         onClick={() => toggle(item.id)}
         aria-pressed={isDone}
       >
-        <span className="card-emoji">{item.emoji}</span>
-        <span className="card-label">{item.label}</span>
-        {isDone && <span className="stamp">できた！</span>}
+        <span className="card-emoji" style={{ fontSize: size.emoji }}>
+          {item.emoji}
+        </span>
+        <span className="card-label" style={{ fontSize: size.label }}>
+          {item.label}
+        </span>
+        {isDone && (
+          <span className="stamp" style={{ fontSize: size.stamp }}>
+            できた！
+          </span>
+        )}
       </button>
     );
   };
@@ -201,42 +235,40 @@ export default function OshitakuApp() {
         </div>
       </section>
 
-      {groups.length > 1 ? (
-        // 時間帯ごとに左右へ縦割り。項目の多い列ほど広くする
-        <section
-          className="columns"
-          style={{
-            gridTemplateColumns: groups
-              .map((_, g) => `${Math.max(1, Math.min(2, colsOf(g)))}fr`)
-              .join(" "),
-          }}
-        >
-          {groups.map((grp, g) => {
-            const now = isNow(grp);
-            return (
-              <div key={g} className={`col ${now ? "now" : ""}`}>
+      {/* 時間帯ごとに左右へ縦割り（夜）。1つだけのとき（朝）は見出しなしで全面に並べる */}
+      <section
+        ref={areaRef}
+        className={`columns ${split ? "split" : "single"}`}
+        style={{ gridTemplateColumns: layout.map((l) => `${l.cols}fr`).join(" ") }}
+      >
+        {groups.map((grp, g) => {
+          const now = isNow(grp);
+          const l = layout[g];
+          const rowItems = list.filter((i) => groupOf(i) === g);
+          return (
+            <div key={g} className={`col ${now ? "now" : ""}`}>
+              {grp.title && (
                 <h3 className="col-head">
                   {grp.title}
                   {now && <span className="now-badge">いま</span>}
                 </h3>
-                <div
-                  className="col-grid"
-                  style={{ gridTemplateColumns: `repeat(${colsOf(g)}, 1fr)` }}
-                >
-                  {list.filter((i) => groupOf(i) === g).map(renderCard)}
-                </div>
+              )}
+              <div
+                className="col-grid"
+                style={{
+                  gridTemplateColumns: `repeat(${l.cols}, minmax(0, 1fr))`,
+                  gridAutoRows: `${l.size.rowH}px`,
+                }}
+              >
+                {rowItems.map((item) => renderCard(item, l.size))}
+                {rowItems.length === 0 && !split && (
+                  <p className="empty">⚙️ を ながおしして、おしたくを ついかしてね</p>
+                )}
               </div>
-            );
-          })}
-        </section>
-      ) : (
-        <section className="grid">
-          {list.map(renderCard)}
-          {list.length === 0 && (
-            <p className="empty">⚙️ を ながおしして、おしたくを ついかしてね</p>
-          )}
-        </section>
-      )}
+            </div>
+          );
+        })}
+      </section>
 
       <div className="reset-row">
         <button
@@ -263,6 +295,84 @@ export default function OshitakuApp() {
       )}
     </main>
   );
+}
+
+type CardSize = { rowH: number; emoji: number; label: number; stamp: number; vertical: boolean };
+type ColLayout = { cols: number; size: CardSize };
+
+const GAP = 12; // カードどうしのすきま（CSS の .col-grid gap と合わせる）
+const HEAD_H = 46; // 時間帯の見出しの高さ（CSS の .col-head の高さ＋下の余白）
+const COL_PAD = 28; // 時間帯の枠の上下の余白
+
+// 項目の数と画面の大きさから、何列に並べるか・カードの高さ・文字の大きさを決める。
+// どんなに項目が増えても、はみ出さずに1画面に収めるのが目的。
+// 列数の組み合わせを全部ためして、「いちばん小さくなる文字」がいちばん大きくなる並べ方を選ぶ。
+function computeLayout(
+  groups: Item[][],
+  hasHead: boolean[],
+  area: { w: number; h: number },
+  split: boolean,
+): ColLayout[] {
+  // 画面の大きさがまだ測れていないとき（最初の一瞬）は、だいたいの値で並べる
+  const W = area.w || 1100;
+  const H = area.h || 520;
+  const maxCols = split ? 3 : 5;
+  const SAFETY = 16; // 計算と実際のずれでわずかにはみ出さないための余裕
+
+  const sizeFor = (g: Item[], i: number, c: number, cardW: number): CardSize => {
+    const n = Math.max(1, g.length);
+    const rows = Math.ceil(n / c);
+    const avail = H - SAFETY - (split ? COL_PAD : 0) - (hasHead[i] ? HEAD_H : 0);
+    const maxRowH = split ? 120 : 200;
+    const rowH = Math.max(40, Math.min(maxRowH, Math.floor((avail - (rows - 1) * GAP) / rows)));
+    const longest = Math.max(2, ...g.map((it) => Array.from(it.label).length));
+    const vertical = !split && rowH >= 150;
+    let emoji: number;
+    let label: number;
+    if (vertical) {
+      emoji = Math.min(76, rowH * 0.42);
+      label = Math.min(30, rowH * 0.17, (cardW - 28) / longest);
+    } else {
+      emoji = Math.min(52, rowH * 0.5, cardW * 0.18);
+      label = Math.min(28, rowH * 0.32, (cardW - 36 - emoji - 12) / longest);
+    }
+    label = Math.max(12, Math.floor(label));
+    emoji = Math.max(22, Math.floor(emoji));
+    const stamp = Math.max(16, Math.min(40, Math.floor(rowH * 0.28)));
+    return { rowH, emoji, label, stamp, vertical };
+  };
+
+  // 列数の組み合わせ（例：夜なら [1〜3列, 1〜3列]）をすべて作る
+  let combos: number[][] = [[]];
+  groups.forEach((g) => {
+    const lim = Math.min(maxCols, Math.max(1, g.length));
+    const next: number[][] = [];
+    combos.forEach((cb) => {
+      for (let c = 1; c <= lim; c++) next.push([...cb, c]);
+    });
+    combos = next;
+  });
+
+  let best: ColLayout[] = [];
+  let bestScore = -1;
+  combos.forEach((cb) => {
+    const sumCols = cb.reduce((a, b) => a + b, 0);
+    const innerW = W - (groups.length - 1) * 20 - (split ? groups.length * 28 : 0);
+    const res = groups.map((g, i) => {
+      const cardW = (innerW * cb[i]) / sumCols / cb[i] - GAP;
+      return { cols: cb[i], size: sizeFor(g, i, cb[i], cardW) };
+    });
+    // 文字の小ささを一番の基準に、次に絵の大きさ、同じなら列の少ない方
+    const score =
+      Math.min(...res.map((r) => r.size.label)) * 1000 +
+      Math.min(...res.map((r) => r.size.emoji)) * 10 -
+      sumCols;
+    if (score > bestScore) {
+      bestScore = score;
+      best = res;
+    }
+  });
+  return best;
 }
 
 function LongPressGear({ onOpen }: { onOpen: () => void }) {

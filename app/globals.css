@@ -30,8 +30,13 @@ button {
 
 /* ---------- 画面全体（タブで色が変わる） ---------- */
 .app {
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* 画面ぴったりの高さにして、カードの場所（.columns）が残りを使う＝はみ出さない */
+  height: 100vh;
+  height: -webkit-fill-available;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 20px 24px 40px;
   transition: background 0.4s;
   background: #fff7e8;
@@ -46,6 +51,8 @@ button {
 
 /* ---------- 上のタブ ---------- */
 .top {
+  flex: none;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -112,6 +119,8 @@ button {
 
 /* ---------- できたかず ---------- */
 .progress {
+  flex: none;
+  width: 100%;
   max-width: 1200px;
   margin: 24px auto 8px;
   display: flex;
@@ -425,22 +434,35 @@ button {
 
 /* ---------- 時間帯ごとの縦割り（夜） ---------- */
 .columns {
+  width: 100%;
   max-width: 1200px;
   margin: 12px auto 0;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   gap: 20px;
-  align-items: start;
+  flex: 1;
+  min-height: 0;
+}
+.columns.single .col {
+  background: none;
+  padding: 0;
 }
 .col {
   border-radius: 28px;
   padding: 12px 14px 16px;
   background: rgba(255, 255, 255, 0.06);
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 .col.now {
   background: rgba(255, 217, 61, 0.14);
   box-shadow: inset 0 0 0 3px rgba(255, 217, 61, 0.7);
 }
 .col-head {
+  flex: none;
+  height: 32px;
   font-size: 26px;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -459,43 +481,45 @@ button {
 .col-grid {
   display: grid;
   gap: 12px;
+  align-content: start;
 }
-/* 縦割りの中のカードは横長・低め（iPad 横画面で1画面に収める） */
+/* カードの高さ・文字の大きさは、項目の数と画面の大きさから OshitakuApp.tsx（computeLayout）で決める */
 .col-grid .card {
-  min-height: 90px;
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 14px;
-  padding: 10px 18px;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
   border-radius: 22px;
 }
-.col-grid .card-emoji {
-  font-size: 46px;
+.card.horizontal {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 6px 16px;
+}
+.card.horizontal .card-label {
+  text-align: left;
+}
+.card.vertical {
+  flex-direction: column;
+  padding: 10px;
 }
 .col-grid .card-label {
-  font-size: 24px;
-  text-align: left;
   white-space: nowrap;
-}
-/* 画面に高さの余裕があるiPad（横画面で800px以上）では、カードを大きくして押しやすくする */
-@media (min-height: 800px) {
-  .col-grid .card {
-    min-height: 100px;
-  }
-  .col-grid .card-label {
-    font-size: 26px;
-  }
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .col-grid .stamp {
-  font-size: 28px;
   border-width: 4px;
   padding: 2px 12px;
 }
 
 /* ---------- 下のリセットボタン ---------- */
 .reset-row {
+  flex: none;
+  width: 100%;
   max-width: 1200px;
-  margin: 24px auto 0;
+  margin: 16px auto 0;
   display: flex;
   justify-content: center;
 }
