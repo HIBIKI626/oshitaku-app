@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+// GitHub Pages ではサイトが /oshitaku-app/ の下に置かれるため、ファイルの場所にこれを付ける
+const BASE = "/oshitaku-app";
+
 export const metadata: Metadata = {
   title: "おしたく",
   description: "あさとよるのおしたくチェック",
-  manifest: "/manifest.webmanifest",
+  manifest: `${BASE}/manifest.webmanifest`,
   appleWebApp: { capable: true, title: "おしたく", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: { apple: `${BASE}/apple-touch-icon.png` },
 };
 
 export const viewport: Viewport = {
