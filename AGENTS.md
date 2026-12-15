@@ -29,4 +29,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - 独自のパスワード／PIN 認証を作らない。設定画面の「⚙️長押し」は子どもの誤操作よけで、認証ではない。
 - 変更したら `npm run lint` と `npm run build` が通ることを確認する。
 - 夜は時間帯ごとに左右2列（縦割り）。時間帯は `app/OshitakuApp.tsx` の `GROUPS`、各項目の `group` で振り分け。
+- 🚨 文字が切れない作りを壊さない：カードの大きさは `computeLayout()`（項目数×画面サイズで自動決定）、文字は `useLayoutEffect` の実測で入るまで縮小→それでも入らなければ2行。項目の追加・名前変更・見た目の変更をしたら、iPad横画面（1180×820 と 1024×700）で、はみ出し0・文字切れ0・下の「リセット」ボタンが画面内、を確認してから公開する。「…」で省略する作りに戻さない。
 - 主なファイル：`app/OshitakuApp.tsx`（画面と動き）、`app/globals.css`（見た目）、`app/page.tsx`（ブラウザ内だけで読み込む入口）。
