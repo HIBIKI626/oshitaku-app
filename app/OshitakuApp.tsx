@@ -103,6 +103,12 @@ function randomSpot(): { x: number; y: number } {
   return { x: 15 + Math.random() * 70, y: 20 + Math.random() * 60 };
 }
 
+// アプリを新しい版に読みこみ直す（保存したチェックや項目は消えない）。
+// 古い版が残らないよう、毎回ちがう印（?r=時刻）を付けて読みこむ
+function reloadApp() {
+  location.replace(`${location.pathname}?r=${Date.now()}`);
+}
+
 function load<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -213,7 +219,12 @@ export default function OshitakuApp() {
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       const saved = load<Done>(DONE_KEY, freshDone());
-      setDone(saved.day === today() ? saved : freshDone());
+      // 寝ているあいだに日付（朝4時）をまたいでいたら、新しい版に読みこみ直す（チェックは日付が変わったので自動でまっさら）
+      if (saved.day !== today()) {
+        reloadApp();
+        return;
+      }
+      setDone(saved);
       setTab(autoTab());
       setDim(isDimTime());
     };
@@ -236,9 +247,11 @@ export default function OshitakuApp() {
         setTab(nowTab);
       }
       if (nowDay !== lastDay) {
+        // 毎朝4時：チェックをまっさらにして、アプリを新しい版に読みこみ直す（画面が黒い時間なので使っている人はいない）
         lastDay = nowDay;
-        setDone(freshDone());
-        setCelebrate(false);
+        localStorage.setItem(DONE_KEY, JSON.stringify(freshDone()));
+        reloadApp();
+        return;
       }
     };
     const id = window.setInterval(tick, CLOCK_CHECK_MS);
@@ -431,14 +444,8 @@ export default function OshitakuApp() {
         >
           🔄 リセット
         </button>
-        {/* ホーム画面から開いたアプリには再読み込みボタンが無いので、新しい版を読みこむためのボタン。
-            保存したチェックや項目は消えない。古い版が残らないよう、毎回ちがう印（?r=時刻）を付けて読みこむ */}
-        <button
-          className="reload-btn"
-          onClick={() => {
-            location.replace(`${location.pathname}?r=${Date.now()}`);
-          }}
-        >
+        {/* ホーム画面から開いたアプリには再読み込みボタンが無いので、新しい版を読みこむためのボタン（毎朝4時にも自動で行う） */}
+        <button className="reload-btn" onClick={reloadApp}>
           📲 こうしん
         </button>
       </div>
