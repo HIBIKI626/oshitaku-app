@@ -1,0 +1,403 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Rounded Mplus 1c", system-ui, sans-serif;
+  color: #3b2f2a;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---------- 画面全体（タブで色が変わる） ---------- */
+.app {
+  min-height: 100dvh;
+  padding: 20px 24px 40px;
+  transition: background 0.4s;
+  background: #fff7e8;
+}
+.app.morning {
+  background: linear-gradient(180deg, #fff3d6 0%, #fff9ee 100%);
+}
+.app.night {
+  background: linear-gradient(180deg, #2b2d5c 0%, #3d3f7a 100%);
+  color: #fdfaf2;
+}
+
+/* ---------- 上のタブ ---------- */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.tabs {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  padding: 8px;
+  border-radius: 999px;
+}
+.night .tabs {
+  background: rgba(255, 255, 255, 0.12);
+}
+.tab {
+  flex: 1;
+  padding: 16px 12px;
+  border-radius: 999px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  transition: background 0.2s, transform 0.1s;
+}
+.tab:active {
+  transform: scale(0.97);
+}
+.tab-emoji {
+  margin-right: 8px;
+}
+.tab.active {
+  background: #ff9f43;
+  color: #fff;
+  box-shadow: 0 4px 0 #e0812a;
+}
+.night .tab.active {
+  background: #ffd93d;
+  color: #2b2d5c;
+  box-shadow: 0 4px 0 #d9b21f;
+}
+
+.gear {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 30px;
+  opacity: 0.45;
+  position: relative;
+}
+.gear.pressing {
+  opacity: 1;
+  animation: gearfill 2s linear forwards;
+}
+@keyframes gearfill {
+  from {
+    box-shadow: inset 0 0 0 0 rgba(255, 159, 67, 0.6);
+  }
+  to {
+    box-shadow: inset 0 0 0 32px rgba(255, 159, 67, 0.6);
+  }
+}
+
+/* ---------- できたかず ---------- */
+.progress {
+  max-width: 1000px;
+  margin: 24px auto 8px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bar {
+  flex: 1;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+.night .bar {
+  background: rgba(255, 255, 255, 0.15);
+}
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd93d, #ff9f43);
+  transition: width 0.4s;
+}
+.count {
+  font-size: 26px;
+  font-weight: 800;
+  min-width: 150px;
+  text-align: right;
+}
+
+/* ---------- お支度カード ---------- */
+.grid {
+  max-width: 1000px;
+  margin: 16px auto 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+.card {
+  position: relative;
+  min-height: 190px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  transition: transform 0.1s, background 0.2s;
+}
+.night .card {
+  background: #4a4c8c;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+}
+.card:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
+}
+.card-emoji {
+  font-size: 76px;
+  line-height: 1;
+}
+.card-label {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+.card.done {
+  background: #e6f8e8;
+}
+.night .card.done {
+  background: #3e6b5a;
+}
+.card.done .card-emoji,
+.card.done .card-label {
+  opacity: 0.45;
+}
+.stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  font-size: 40px;
+  font-weight: 900;
+  color: #e8453c;
+  border: 6px solid #e8453c;
+  border-radius: 18px;
+  padding: 4px 16px;
+  background: rgba(255, 255, 255, 0.85);
+  animation: stamp 0.25s ease-out;
+  white-space: nowrap;
+}
+@keyframes stamp {
+  from {
+    transform: translate(-50%, -50%) rotate(-12deg) scale(1.8);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(-12deg) scale(1);
+    opacity: 1;
+  }
+}
+.empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 24px;
+  padding: 40px;
+}
+
+/* ---------- ぜんぶできた！ ---------- */
+.celebrate {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 10;
+}
+.confetti {
+  position: absolute;
+  top: -20px;
+  width: 14px;
+  height: 22px;
+  border-radius: 3px;
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+.celebrate-box {
+  position: relative;
+  background: #fff;
+  color: #3b2f2a;
+  border-radius: 36px;
+  padding: 40px 64px;
+  text-align: center;
+  animation: pop 0.4s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.hanamaru {
+  font-size: 120px;
+  line-height: 1.1;
+}
+.celebrate-title {
+  font-size: 48px;
+  font-weight: 900;
+  margin-top: 8px;
+}
+.celebrate-sub {
+  font-size: 28px;
+  margin-top: 8px;
+}
+.celebrate-btn {
+  margin-top: 24px;
+  font-size: 30px;
+  font-weight: 800;
+  background: #ff9f43;
+  color: #fff;
+  padding: 14px 48px;
+  border-radius: 999px;
+  box-shadow: 0 4px 0 #e0812a;
+}
+
+/* ---------- 設定（おうちのひと用） ---------- */
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 24px;
+}
+.settings {
+  background: #fff;
+  color: #3b2f2a;
+  width: 100%;
+  max-width: 760px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 24px;
+  padding: 24px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.settings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.settings-head h2 {
+  font-size: 24px;
+}
+.close {
+  font-size: 20px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #eee;
+}
+.tabs.small {
+  background: #f3f0ea;
+  margin-bottom: 16px;
+}
+.tabs.small .tab {
+  font-size: 20px;
+  padding: 10px;
+}
+.edit-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.edit-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.edit-row input {
+  font: inherit;
+  font-size: 22px;
+  padding: 10px;
+  border: 2px solid #ddd;
+  border-radius: 12px;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.edit-emoji {
+  width: 72px;
+  text-align: center;
+}
+.edit-label {
+  flex: 1;
+}
+.edit-row button {
+  font-size: 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f3f0ea;
+}
+.edit-row button:disabled {
+  opacity: 0.3;
+}
+.edit-row button.danger {
+  background: #fde3e1;
+  color: #c0392b;
+}
+.add {
+  margin-top: 14px;
+  width: 100%;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px dashed #ff9f43;
+  color: #e0812a;
+}
+.settings-foot {
+  margin-top: 24px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.settings-foot button {
+  flex: 1;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f3f0ea;
+}
