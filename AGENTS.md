@@ -19,11 +19,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## おしたくアプリ — このリポジトリを触るAIへの共通ルール
 
 - 目的：子どもが iPad で使う「あさ／よる」のお支度チェックアプリ。
-- 構成は固定：Next.js（静的書き出し `output: "export"` → `out/`）＋ Cloudflare Workers の静的アセット配信 ＋ Cloudflare Access（許可したメールのみ）。別の構成・別のホスティングに変えない。
+- 構成は固定：Next.js（静的書き出し `output: "export"` → `out/`）＋ GitHub Pages（`.github/workflows/deploy.yml` が main への push で自動公開）。公開URL：https://hibiki626.github.io/oshitaku-app/ 。別の構成・別のホスティングに変えない。
+- 🚨 GitHub Pages・Public リポジトリ・認証なしでの公開は、オーナーの判断による社内ルールの**例外**（2026-12-15・対象はこのアプリだけ）。勝手に Private に戻したり Cloudflare に移したりしない。逆に、この例外を他のアプリに広げない。
+- 例外の前提：個人情報・秘密の値を一切入れない（リポジトリも公開URLも誰でも見られる）。前提が崩れる変更（ログイン・サーバー・個人情報の保存など）が必要になったら、作業を止めてオーナーに相談する。
+- サイトは `/oshitaku-app/` の下に置かれる（`next.config.ts` の `basePath`）。画像などのパスを書くときは、これを付けるか相対パスにする。
 - データは iPad の localStorage のみ（キー：`oshitaku:items:v1` / `oshitaku:done:v1`）。サーバーやデータベースを追加しない。
-- APIキー・パスワード・トークンをコードやこのリポジトリに書かない（必要なら Cloudflare の Secrets）。
+- APIキー・パスワード・トークンをコードやこのリポジトリに書かない（このアプリは秘密の値を使わない作り）。
 - 子どもの本名・写真・個人情報をコードやリポジトリに入れない。カードの絵は絵文字（またはイラスト）を使う。
 - 独自のパスワード／PIN 認証を作らない。設定画面の「⚙️長押し」は子どもの誤操作よけで、認証ではない。
-- リポジトリは必ず Private。
 - 変更したら `npm run lint` と `npm run build` が通ることを確認する。
 - 主なファイル：`app/OshitakuApp.tsx`（画面と動き）、`app/globals.css`（見た目）、`app/page.tsx`（ブラウザ内だけで読み込む入口）。
