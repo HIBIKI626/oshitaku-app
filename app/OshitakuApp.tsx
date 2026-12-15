@@ -13,6 +13,9 @@ type Group = { title: string; start?: number; end?: number };
 // v2：夜を「19〜20時」「20〜21時」の2列に分けたときにキーを変えた（v1 の保存内容は使わない）
 const ITEMS_KEY = "oshitaku:items:v2";
 const DONE_KEY = "oshitaku:done:v1";
+// あさの項目を作り直した版。保存済みの「よる」はそのまま残し、「あさ」だけ新しい初期値に1回だけ入れかえる
+const MORNING_VER_KEY = "oshitaku:morningVer";
+const MORNING_VER = "2";
 // 1日の区切り。夜ふかしで0時を過ぎても「きょう」のまま扱うため、朝4時で切り替える
 const DAY_START_HOUR = 4;
 // これより前の時刻に開くと「あさ」、以降は「よる」のタブを最初に開く
@@ -22,12 +25,16 @@ const LONG_PRESS_MS = 2000;
 
 const DEFAULT_ITEMS: Items = {
   morning: [
-    { id: "m1", emoji: "⏰", label: "おきる" },
-    { id: "m2", emoji: "🫧", label: "かおをあらう" },
-    { id: "m3", emoji: "👕", label: "きがえる" },
-    { id: "m4", emoji: "🍚", label: "ごはん" },
-    { id: "m5", emoji: "🪥", label: "はみがき" },
-    { id: "m6", emoji: "🎒", label: "もちもの" },
+    { id: "m1", emoji: "⏰", label: "おきた" },
+    { id: "m2", emoji: "🚽", label: "トイレ" },
+    { id: "m3", emoji: "🪥", label: "はみがき" },
+    { id: "m4", emoji: "🧼", label: "顔をあらう" },
+    { id: "m5", emoji: "🍚", label: "ごはん" },
+    { id: "m6", emoji: "🪥", label: "はみがき（ごはん後）" },
+    { id: "m7", emoji: "💊", label: "おくすり" },
+    { id: "m8", emoji: "👕", label: "おきがえ" },
+    { id: "m9", emoji: "🔍", label: "わすれものチェック" },
+    { id: "m10", emoji: "🎒", label: "ランドセルのじゅんび" },
   ],
   night: [
     { id: "n1", emoji: "💧", label: "水とう", group: 0 },
@@ -56,7 +63,7 @@ const GROUPS: Record<TabKey, Group[]> = {
 const groupOf = (item: Item) => item.group ?? 0;
 
 const TABS: { key: TabKey; emoji: string; label: string }[] = [
-  { key: "morning", emoji: "🌞", label: "あさ" },
+  { key: "morning", emoji: "☀️", label: "あさ" },
   { key: "night", emoji: "🌙", label: "よる" },
 ];
 
@@ -90,7 +97,14 @@ function newId(): string {
 export default function OshitakuApp() {
   // この部品はブラウザの中だけで動く（page.tsx で ssr:false 指定）ので、最初から保存データを読める
   const [tab, setTab] = useState<TabKey>(autoTab);
-  const [items, setItems] = useState<Items>(() => load<Items>(ITEMS_KEY, DEFAULT_ITEMS));
+  const [items, setItems] = useState<Items>(() => {
+    const saved = load<Items>(ITEMS_KEY, DEFAULT_ITEMS);
+    if (localStorage.getItem(MORNING_VER_KEY) !== MORNING_VER) {
+      localStorage.setItem(MORNING_VER_KEY, MORNING_VER);
+      return { ...saved, morning: DEFAULT_ITEMS.morning };
+    }
+    return saved;
+  });
   const [done, setDone] = useState<Done>(() => {
     const saved = load<Done>(DONE_KEY, freshDone());
     return saved.day === today() ? saved : freshDone();
