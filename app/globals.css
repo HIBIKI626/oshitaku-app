@@ -578,3 +578,34 @@ button {
     font-size: 22px;
   }
 }
+
+/* 夜（22時〜6時）の暗い画面。ほぼ黒にして、文字は暗い灰色で小さく、少しずつ場所を変える */
+.night-dim {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #000;
+  z-index: 30;
+  cursor: pointer;
+}
+.night-dim-msg {
+  position: absolute;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  color: #3a3a4a;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.night-dim-moon {
+  font-size: 40px;
+  opacity: 0.35;
+}
+.night-dim-hint {
+  font-size: 14px;
+  font-weight: 400;
+  margin-top: 6px;
+}

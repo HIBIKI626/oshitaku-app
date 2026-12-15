@@ -23,6 +23,10 @@ const MORNING_START_HOUR = 6;
 const NIGHT_START_HOUR = 16;
 // 開いたままでも時刻・日付の変わり目に気づけるよう、この間隔で時計を見る
 const CLOCK_CHECK_MS = 30 * 1000;
+// 夜のあいだ（22時〜翌6時）は画面を黒くして、まぶしさと画面の焼き付きを防ぐ。さわると少しのあいだ明るく戻る
+const DIM_START_HOUR = 22;
+const DIM_END_HOUR = 6;
+const WAKE_MS = 60 * 1000;
 // 設定画面に入るための長押し時間（子どもの誤操作よけ。パスワードではない）
 const LONG_PRESS_MS = 2000;
 
@@ -80,6 +84,16 @@ function autoTab(): TabKey {
   return h >= MORNING_START_HOUR && h < NIGHT_START_HOUR ? "morning" : "night";
 }
 
+function isDimTime(): boolean {
+  const h = new Date().getHours();
+  return h >= DIM_START_HOUR || h < DIM_END_HOUR;
+}
+
+// 暗い画面の文字を毎回少しずつ別の場所に出す（同じ場所に出し続けると焼き付くため）
+function randomSpot(): { x: number; y: number } {
+  return { x: 15 + Math.random() * 70, y: 20 + Math.random() * 60 };
+}
+
 function load<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -114,6 +128,20 @@ export default function OshitakuApp() {
   });
   const [settings, setSettings] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  // 夜の暗い画面
+  const [dim, setDim] = useState(isDimTime);
+  const [awake, setAwake] = useState(false);
+  const [spot, setSpot] = useState(randomSpot);
+  const wakeTimer = useRef<number | null>(null);
+  const wakeUp = () => {
+    if (wakeTimer.current !== null) window.clearTimeout(wakeTimer.current);
+    setAwake(true);
+    wakeTimer.current = window.setTimeout(() => {
+      wakeTimer.current = null;
+      setAwake(false);
+      setSpot(randomSpot());
+    }, WAKE_MS);
+  };
   // カードを並べる場所の大きさ（項目が増えても1画面に収まるよう、ここからカードの大きさを決める）
   const areaRef = useRef<HTMLElement | null>(null);
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -171,6 +199,7 @@ export default function OshitakuApp() {
       const saved = load<Done>(DONE_KEY, freshDone());
       setDone(saved.day === today() ? saved : freshDone());
       setTab(autoTab());
+      setDim(isDimTime());
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -182,6 +211,8 @@ export default function OshitakuApp() {
     let lastTab = autoTab();
     let lastDay = today();
     const tick = () => {
+      setDim(isDimTime());
+      setSpot(randomSpot());
       const nowTab = autoTab();
       const nowDay = today();
       if (nowTab !== lastTab) {
@@ -196,6 +227,12 @@ export default function OshitakuApp() {
     };
     const id = window.setInterval(tick, CLOCK_CHECK_MS);
     return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (wakeTimer.current !== null) window.clearTimeout(wakeTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -271,7 +308,13 @@ export default function OshitakuApp() {
   };
 
   return (
-    <main className={`app ${tab}`}>
+    <main
+      className={`app ${tab}`}
+      // 明るく戻しているあいだに画面をさわったら、明るい時間を延ばす
+      onClickCapture={() => {
+        if (dim && awake) wakeUp();
+      }}
+    >
       <header className="top">
         <nav className="tabs" role="tablist">
           {TABS.map((t) => (
@@ -359,6 +402,16 @@ export default function OshitakuApp() {
           onResetToday={() => setDone(freshDone())}
           onClose={() => setSettings(false)}
         />
+      )}
+
+      {dim && !awake && (
+        <div className="night-dim" onClick={wakeUp} role="button" aria-label="さわると あかるくなる">
+          <div className="night-dim-msg" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
+            <div className="night-dim-moon">🌙</div>
+            <div>おやすみなさい</div>
+            <div className="night-dim-hint">さわると すこし あかるくなるよ</div>
+          </div>
+        </div>
       )}
     </main>
   );
