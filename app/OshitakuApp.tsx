@@ -18,8 +18,11 @@ const MORNING_VER_KEY = "oshitaku:morningVer";
 const MORNING_VER = "2";
 // 1日の区切り。夜ふかしで0時を過ぎても「きょう」のまま扱うため、朝4時で切り替える
 const DAY_START_HOUR = 4;
-// これより前の時刻に開くと「あさ」、以降は「よる」のタブを最初に開く
-const NIGHT_START_HOUR = 15;
+// 6時〜16時は「あさ」、16時〜翌6時は「よる」のタブにする（開いたまま時刻をまたいでも自動で切りかわる）
+const MORNING_START_HOUR = 6;
+const NIGHT_START_HOUR = 16;
+// 開いたままでも時刻・日付の変わり目に気づけるよう、この間隔で時計を見る
+const CLOCK_CHECK_MS = 30 * 1000;
 // 設定画面に入るための長押し時間（子どもの誤操作よけ。パスワードではない）
 const LONG_PRESS_MS = 2000;
 
@@ -74,7 +77,7 @@ function today(): string {
 
 function autoTab(): TabKey {
   const h = new Date().getHours();
-  return h >= DAY_START_HOUR && h < NIGHT_START_HOUR ? "morning" : "night";
+  return h >= MORNING_START_HOUR && h < NIGHT_START_HOUR ? "morning" : "night";
 }
 
 function load<T>(key: string, fallback: T): T {
@@ -171,6 +174,28 @@ export default function OshitakuApp() {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  // 開いたままのとき：切りかえ時刻（6時・16時）をまたいだらタブを切りかえ、朝4時をまたいだらチェックをまっさらにする。
+  // 子どもが自分でタブを押した場合は、次の切りかえ時刻まではそのままにする（またいだ瞬間だけ動かす）
+  useEffect(() => {
+    let lastTab = autoTab();
+    let lastDay = today();
+    const tick = () => {
+      const nowTab = autoTab();
+      const nowDay = today();
+      if (nowTab !== lastTab) {
+        lastTab = nowTab;
+        setTab(nowTab);
+      }
+      if (nowDay !== lastDay) {
+        lastDay = nowDay;
+        setDone(freshDone());
+        setCelebrate(false);
+      }
+    };
+    const id = window.setInterval(tick, CLOCK_CHECK_MS);
+    return () => window.clearInterval(id);
   }, []);
 
   useEffect(() => {
