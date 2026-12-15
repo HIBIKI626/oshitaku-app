@@ -49,7 +49,7 @@ button {
   display: flex;
   align-items: center;
   gap: 16px;
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 0 auto;
 }
 .tabs {
@@ -112,7 +112,7 @@ button {
 
 /* ---------- できたかず ---------- */
 .progress {
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 24px auto 8px;
   display: flex;
   align-items: center;
@@ -143,7 +143,7 @@ button {
 
 /* ---------- お支度カード ---------- */
 .grid {
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 16px auto 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -421,4 +421,126 @@ button {
   font-size: 18px;
   font-weight: normal;
   word-break: break-all;
+}
+
+/* ---------- 時間帯ごとの縦割り（夜） ---------- */
+.columns {
+  max-width: 1200px;
+  margin: 12px auto 0;
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.col {
+  border-radius: 28px;
+  padding: 12px 14px 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.col.now {
+  background: rgba(255, 217, 61, 0.14);
+  box-shadow: inset 0 0 0 3px rgba(255, 217, 61, 0.7);
+}
+.col-head {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin: 2px 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.now-badge {
+  font-size: 18px;
+  background: #ffd93d;
+  color: #2b2d5c;
+  border-radius: 999px;
+  padding: 2px 12px;
+}
+.col-grid {
+  display: grid;
+  gap: 12px;
+}
+/* 縦割りの中のカードは横長・低め（iPad 横画面で1画面に収める） */
+.col-grid .card {
+  min-height: 90px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 10px 18px;
+  border-radius: 22px;
+}
+.col-grid .card-emoji {
+  font-size: 46px;
+}
+.col-grid .card-label {
+  font-size: 24px;
+  text-align: left;
+  white-space: nowrap;
+}
+/* 画面に高さの余裕があるiPad（横画面で800px以上）では、カードを大きくして押しやすくする */
+@media (min-height: 800px) {
+  .col-grid .card {
+    min-height: 100px;
+  }
+  .col-grid .card-label {
+    font-size: 26px;
+  }
+}
+.col-grid .stamp {
+  font-size: 28px;
+  border-width: 4px;
+  padding: 2px 12px;
+}
+
+/* ---------- 下のリセットボタン ---------- */
+.reset-row {
+  max-width: 1200px;
+  margin: 24px auto 0;
+  display: flex;
+  justify-content: center;
+}
+.reset-btn {
+  font-size: 24px;
+  font-weight: 800;
+  padding: 14px 40px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+.night .reset-btn {
+  background: rgba(255, 255, 255, 0.14);
+}
+.reset-btn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- せってい：時間帯ごとの見出し ---------- */
+.edit-group {
+  margin-top: 16px;
+}
+.edit-group-head {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 8px 0;
+}
+
+/* 高さの低いiPad（横画面で760px未満）では、上と余白を少し詰めてリセットまで1画面に収める */
+@media (max-height: 760px) {
+  .app {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+  .tab {
+    padding: 10px 12px;
+    font-size: 26px;
+  }
+  .progress {
+    margin-top: 12px;
+  }
+  .reset-row {
+    margin-top: 14px;
+  }
+  .reset-btn {
+    padding: 10px 36px;
+    font-size: 22px;
+  }
 }

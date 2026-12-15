@@ -3,11 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 
 type TabKey = "morning" | "night";
-type Item = { id: string; emoji: string; label: string };
+// group：そのタブの中の何番目の時間帯（GROUPS の並び）に入るか。省略時は 0
+type Item = { id: string; emoji: string; label: string; group?: number };
 type Items = Record<TabKey, Item[]>;
 type Done = { day: string; morning: string[]; night: string[] };
+// 時間帯。start/end は「時」。title が空なら見出しを出さない（1列だけの表示）
+type Group = { title: string; start?: number; end?: number };
 
-const ITEMS_KEY = "oshitaku:items:v1";
+// v2：夜を「19〜20時」「20〜21時」の2列に分けたときにキーを変えた（v1 の保存内容は使わない）
+const ITEMS_KEY = "oshitaku:items:v2";
 const DONE_KEY = "oshitaku:done:v1";
 // 1日の区切り。夜ふかしで0時を過ぎても「きょう」のまま扱うため、朝4時で切り替える
 const DAY_START_HOUR = 4;
@@ -26,13 +30,30 @@ const DEFAULT_ITEMS: Items = {
     { id: "m6", emoji: "🎒", label: "もちもの" },
   ],
   night: [
-    { id: "n1", emoji: "🛁", label: "おふろ" },
-    { id: "n2", emoji: "🩳", label: "パジャマ" },
-    { id: "n3", emoji: "🪥", label: "はみがき" },
-    { id: "n4", emoji: "📚", label: "あしたのじゅんび" },
-    { id: "n5", emoji: "🌙", label: "ねる" },
+    { id: "n1", emoji: "💧", label: "水とう", group: 0 },
+    { id: "n2", emoji: "📖", label: "音どく", group: 0 },
+    { id: "n3", emoji: "🎹", label: "ピアノ", group: 0 },
+    { id: "n4", emoji: "📒", label: "連らくちょう", group: 0 },
+    { id: "n5", emoji: "✏️", label: "えんぴつけずり", group: 0 },
+    { id: "n6", emoji: "🗓️", label: "時間わりチェック", group: 0 },
+    { id: "n7", emoji: "🍚", label: "ごはん", group: 0 },
+    { id: "n8", emoji: "💊", label: "おくすり", group: 0 },
+    { id: "n9", emoji: "🪥", label: "はみがき", group: 1 },
+    { id: "n10", emoji: "🛁", label: "おふろ", group: 1 },
+    { id: "n11", emoji: "💨", label: "ドライヤー", group: 1 },
   ],
 };
+
+// 夜は2つの時間帯を左右に並べる（縦割り）。時間を変えるときはここを直す
+const GROUPS: Record<TabKey, Group[]> = {
+  morning: [{ title: "" }],
+  night: [
+    { title: "19:00〜20:00", start: 19, end: 20 },
+    { title: "20:00〜21:00", start: 20, end: 21 },
+  ],
+};
+
+const groupOf = (item: Item) => item.group ?? 0;
 
 const TABS: { key: TabKey; emoji: string; label: string }[] = [
   { key: "morning", emoji: "🌞", label: "あさ" },
@@ -101,12 +122,48 @@ export default function OshitakuApp() {
   const doneIds = done[tab];
   const count = list.filter((i) => doneIds.includes(i.id)).length;
 
+  const groups = GROUPS[tab];
+  // 列の中のカードの並び：4こ以上なら2列、それ以外は1列
+  const colsOf = (g: number) => (list.filter((i) => groupOf(i) === g).length >= 4 ? 2 : 1);
+  const isNow = (grp: Group) => {
+    if (grp.start === undefined || grp.end === undefined) return false;
+    const h = new Date().getHours();
+    return h >= grp.start && h < grp.end;
+  };
+
+  // いま開いているタブ（あさ／よる）の「できた！」だけを消す
+  const resetTab = () => {
+    const base = done.day === today() ? done : freshDone();
+    setDone({ ...base, [tab]: [] });
+  };
+
+  const renderCard = (item: Item) => {
+    const isDone = doneIds.includes(item.id);
+    return (
+      <button
+        key={item.id}
+        className={`card ${isDone ? "done" : ""}`}
+        onClick={() => toggle(item.id)}
+        aria-pressed={isDone}
+      >
+        <span className="card-emoji">{item.emoji}</span>
+        <span className="card-label">{item.label}</span>
+        {isDone && <span className="stamp">できた！</span>}
+      </button>
+    );
+  };
+
   const toggle = (id: string) => {
     const base = done.day === today() ? done : freshDone();
     const cur = base[tab];
     const wasDone = cur.includes(id);
     const next = wasDone ? cur.filter((x) => x !== id) : [...cur, id];
-    setDone({ ...base, [tab]: next });
+    // 続けて素早く押されても取りこぼさないよう、最新の状態に対して足し引きする
+    setDone((prev) => {
+      const b = prev.day === today() ? prev : freshDone();
+      const c = b[tab];
+      return { ...b, [tab]: c.includes(id) ? c.filter((x) => x !== id) : [...c, id] };
+    });
     if (!wasDone && list.length > 0 && list.every((i) => next.includes(i.id))) {
       setCelebrate(true);
     }
@@ -144,26 +201,54 @@ export default function OshitakuApp() {
         </div>
       </section>
 
-      <section className="grid">
-        {list.map((item) => {
-          const isDone = doneIds.includes(item.id);
-          return (
-            <button
-              key={item.id}
-              className={`card ${isDone ? "done" : ""}`}
-              onClick={() => toggle(item.id)}
-              aria-pressed={isDone}
-            >
-              <span className="card-emoji">{item.emoji}</span>
-              <span className="card-label">{item.label}</span>
-              {isDone && <span className="stamp">できた！</span>}
-            </button>
-          );
-        })}
-        {list.length === 0 && (
-          <p className="empty">⚙️ を ながおしして、おしたくを ついかしてね</p>
-        )}
-      </section>
+      {groups.length > 1 ? (
+        // 時間帯ごとに左右へ縦割り。項目の多い列ほど広くする
+        <section
+          className="columns"
+          style={{
+            gridTemplateColumns: groups
+              .map((_, g) => `${Math.max(1, Math.min(2, colsOf(g)))}fr`)
+              .join(" "),
+          }}
+        >
+          {groups.map((grp, g) => {
+            const now = isNow(grp);
+            return (
+              <div key={g} className={`col ${now ? "now" : ""}`}>
+                <h3 className="col-head">
+                  {grp.title}
+                  {now && <span className="now-badge">いま</span>}
+                </h3>
+                <div
+                  className="col-grid"
+                  style={{ gridTemplateColumns: `repeat(${colsOf(g)}, 1fr)` }}
+                >
+                  {list.filter((i) => groupOf(i) === g).map(renderCard)}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      ) : (
+        <section className="grid">
+          {list.map(renderCard)}
+          {list.length === 0 && (
+            <p className="empty">⚙️ を ながおしして、おしたくを ついかしてね</p>
+          )}
+        </section>
+      )}
+
+      <div className="reset-row">
+        <button
+          className="reset-btn"
+          onClick={() => {
+            if (confirm(`${tab === "morning" ? "あさ" : "よる"}の「できた！」を ぜんぶ もとに もどしますか？`))
+              resetTab();
+          }}
+        >
+          🔄 リセット
+        </button>
+      </div>
 
       {celebrate && <Celebration tab={tab} onClose={() => setCelebrate(false)} />}
 
@@ -259,12 +344,18 @@ function Settings({
   const update = (fn: (l: Item[]) => Item[]) =>
     setItems((prev) => ({ ...prev, [tab]: fn(prev[tab]) }));
 
-  const move = (idx: number, dir: -1 | 1) =>
+  const groups = GROUPS[tab];
+
+  // 同じ時間帯の中で、ひとつ上（下）の項目と入れ替える
+  const move = (id: string, dir: -1 | 1) =>
     update((l) => {
-      const j = idx + dir;
+      const i = l.findIndex((x) => x.id === id);
+      const g = groupOf(l[i]);
+      let j = i + dir;
+      while (j >= 0 && j < l.length && groupOf(l[j]) !== g) j += dir;
       if (j < 0 || j >= l.length) return l;
       const c = [...l];
-      [c[idx], c[j]] = [c[j], c[idx]];
+      [c[i], c[j]] = [c[j], c[i]];
       return c;
     });
 
@@ -293,52 +384,67 @@ function Settings({
           ))}
         </div>
 
-        <ul className="edit-list">
-          {list.map((item, idx) => (
-            <li key={item.id} className="edit-row">
-              <input
-                className="edit-emoji"
-                value={item.emoji}
-                aria-label="えもじ"
-                onChange={(e) => edit(item.id, { emoji: e.target.value })}
-              />
-              <input
-                className="edit-label"
-                value={item.label}
-                aria-label="なまえ"
-                onChange={(e) => edit(item.id, { label: e.target.value })}
-              />
-              <button onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="うえへ">
-                ▲
-              </button>
+        {groups.map((grp, g) => {
+          const rows = list.filter((i) => groupOf(i) === g);
+          return (
+            <div key={g} className="edit-group">
+              {grp.title && <h3 className="edit-group-head">{grp.title}</h3>}
+              <ul className="edit-list">
+                {rows.map((item, idx) => (
+                  <li key={item.id} className="edit-row">
+                    <input
+                      className="edit-emoji"
+                      value={item.emoji}
+                      aria-label="えもじ"
+                      onChange={(e) => edit(item.id, { emoji: e.target.value })}
+                    />
+                    <input
+                      className="edit-label"
+                      value={item.label}
+                      aria-label="なまえ"
+                      onChange={(e) => edit(item.id, { label: e.target.value })}
+                    />
+                    <button onClick={() => move(item.id, -1)} disabled={idx === 0} aria-label="うえへ">
+                      ▲
+                    </button>
+                    <button
+                      onClick={() => move(item.id, 1)}
+                      disabled={idx === rows.length - 1}
+                      aria-label="したへ"
+                    >
+                      ▼
+                    </button>
+                    {groups.length > 1 && (
+                      <button
+                        onClick={() => edit(item.id, { group: (g + 1) % groups.length })}
+                        aria-label="となりの時間へうつす"
+                      >
+                        ⇄
+                      </button>
+                    )}
+                    <button
+                      className="danger"
+                      onClick={() => {
+                        if (confirm(`「${item.label}」を けしますか？`))
+                          update((l) => l.filter((x) => x.id !== item.id));
+                      }}
+                    >
+                      けす
+                    </button>
+                  </li>
+                ))}
+              </ul>
               <button
-                onClick={() => move(idx, 1)}
-                disabled={idx === list.length - 1}
-                aria-label="したへ"
+                className="add"
+                onClick={() =>
+                  update((l) => [...l, { id: newId(), emoji: "⭐", label: "あたらしいおしたく", group: g }])
+                }
               >
-                ▼
+                ＋ ついか{grp.title ? `（${grp.title}）` : ""}
               </button>
-              <button
-                className="danger"
-                onClick={() => {
-                  if (confirm(`「${item.label}」を けしますか？`))
-                    update((l) => l.filter((x) => x.id !== item.id));
-                }}
-              >
-                けす
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <button
-          className="add"
-          onClick={() =>
-            update((l) => [...l, { id: newId(), emoji: "⭐", label: "あたらしいおしたく" }])
-          }
-        >
-          ＋ ついか
-        </button>
+            </div>
+          );
+        })}
 
         <div className="settings-foot">
           <button
