@@ -8,7 +8,8 @@ type Item = { id: string; emoji: string; label: string; group?: number };
 type Items = Record<TabKey, Item[]>;
 type Done = { day: string; morning: string[]; night: string[] };
 // 時間帯。start/end は「時」。title が空なら見出しを出さない（1列だけの表示）
-type Group = { title: string; start?: number; end?: number };
+// strip：列にせず、画面の下に横長の帯で並べる（「あったら」など、少ない項目向け）
+type Group = { title: string; start?: number; end?: number; strip?: boolean };
 
 // v2：夜を「19〜20時」「20〜21時」の2列に分けたときにキーを変えた（v1 の保存内容は使わない）
 const ITEMS_KEY = "oshitaku:items:v2";
@@ -16,6 +17,10 @@ const DONE_KEY = "oshitaku:done:v1";
 // あさの項目を作り直した版。保存済みの「よる」はそのまま残し、「あさ」だけ新しい初期値に1回だけ入れかえる
 const MORNING_VER_KEY = "oshitaku:morningVer";
 const MORNING_VER = "2";
+// よるに「あったら」の列を足した版。保存済みのよるの項目は残したまま、足りない初期項目だけ1回だけ足す
+const NIGHT_VER_KEY = "oshitaku:nightVer";
+const NIGHT_VER = "2";
+const NIGHT_V2_NEW_IDS = ["n12", "n13"];
 // 1日の区切り。夜ふかしで0時を過ぎても「きょう」のまま扱うため、朝4時で切り替える
 const DAY_START_HOUR = 4;
 // 6時〜16時は「あさ」、16時〜翌6時は「よる」のタブにする（開いたまま時刻をまたいでも自動で切りかわる）
@@ -55,6 +60,8 @@ const DEFAULT_ITEMS: Items = {
     { id: "n9", emoji: "🪥", label: "はみがき", group: 1 },
     { id: "n10", emoji: "🛁", label: "おふろ", group: 1 },
     { id: "n11", emoji: "💨", label: "ドライヤー", group: 1 },
+    { id: "n12", emoji: "🧺", label: "せんたくたたみ", group: 2 },
+    { id: "n13", emoji: "🎽", label: "たいそうふくを出す", group: 2 },
   ],
 };
 
@@ -64,6 +71,8 @@ const GROUPS: Record<TabKey, Group[]> = {
   night: [
     { title: "19:00〜20:00", start: 19, end: 20 },
     { title: "20:00〜21:00", start: 20, end: 21 },
+    // 時間を決めない「ある日だけ」の項目（いまの印は付かない）。列を3つにすると文字が小さくなりすぎるので下の帯に並べる
+    { title: "あったら", strip: true },
   ],
 };
 
@@ -115,10 +124,17 @@ export default function OshitakuApp() {
   // この部品はブラウザの中だけで動く（page.tsx で ssr:false 指定）ので、最初から保存データを読める
   const [tab, setTab] = useState<TabKey>(autoTab);
   const [items, setItems] = useState<Items>(() => {
-    const saved = load<Items>(ITEMS_KEY, DEFAULT_ITEMS);
+    let saved = load<Items>(ITEMS_KEY, DEFAULT_ITEMS);
     if (localStorage.getItem(MORNING_VER_KEY) !== MORNING_VER) {
       localStorage.setItem(MORNING_VER_KEY, MORNING_VER);
-      return { ...saved, morning: DEFAULT_ITEMS.morning };
+      saved = { ...saved, morning: DEFAULT_ITEMS.morning };
+    }
+    if (localStorage.getItem(NIGHT_VER_KEY) !== NIGHT_VER) {
+      localStorage.setItem(NIGHT_VER_KEY, NIGHT_VER);
+      const add = DEFAULT_ITEMS.night.filter(
+        (d) => NIGHT_V2_NEW_IDS.indexOf(d.id) >= 0 && !saved.night.some((i) => i.id === d.id || i.label === d.label),
+      );
+      if (add.length > 0) saved = { ...saved, night: [...saved.night, ...add] };
     }
     return saved;
   });
@@ -150,7 +166,7 @@ export default function OshitakuApp() {
   // 計算だけだと iPad の文字や絵文字の幅の違いで切れることがあるため、最後は実物で合わせる。
   // ①1行のまま小さくする → ②それでも入らなければ2行に折り返してさらに小さくする
   useLayoutEffect(() => {
-    const labels = areaRef.current?.querySelectorAll<HTMLElement>(".card-label");
+    const labels = document.querySelectorAll<HTMLElement>(".app .card-label");
     labels?.forEach((el) => {
       // 毎回「計算した大きさ」から測り直す（名前を短くしたときに元の大きさへ戻すため）
       const start = Number(el.dataset.base) || parseFloat(el.style.fontSize) || 24;
@@ -248,10 +264,15 @@ export default function OshitakuApp() {
   const count = list.filter((i) => doneIds.includes(i.id)).length;
 
   const groups = GROUPS[tab];
-  const split = groups.length > 1;
+  // 列に並べる時間帯と、下の帯に並べる時間帯に分ける（番号は GROUPS の並びのまま）
+  const colGroups = groups.map((_, g) => g).filter((g) => !groups[g].strip);
+  const stripGroups = groups
+    .map((_, g) => g)
+    .filter((g) => groups[g].strip && list.some((i) => groupOf(i) === g));
+  const split = colGroups.length > 1;
   const layout = computeLayout(
-    groups.map((_, g) => list.filter((i) => groupOf(i) === g)),
-    groups.map((grp) => !!grp.title),
+    colGroups.map((g) => list.filter((i) => groupOf(i) === g)),
+    colGroups.map((g) => !!groups[g].title),
     area,
     split,
   );
@@ -351,9 +372,10 @@ export default function OshitakuApp() {
         className={`columns ${split ? "split" : "single"}`}
         style={{ gridTemplateColumns: layout.map((l) => `${l.cols}fr`).join(" ") }}
       >
-        {groups.map((grp, g) => {
+        {colGroups.map((g, ci) => {
+          const grp = groups[g];
           const now = isNow(grp);
-          const l = layout[g];
+          const l = layout[ci];
           const rowItems = list.filter((i) => groupOf(i) === g);
           return (
             <div key={g} className={`col ${now ? "now" : ""}`}>
@@ -380,6 +402,25 @@ export default function OshitakuApp() {
         })}
       </section>
 
+      {stripGroups.map((g) => {
+        const rowItems = list.filter((i) => groupOf(i) === g);
+        const cols = Math.min(STRIP_MAX_COLS, rowItems.length);
+        return (
+          <section key={g} className="strip">
+            <h3 className="strip-head">{groups[g].title}</h3>
+            <div
+              className="col-grid strip-grid"
+              style={{
+                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                gridAutoRows: `${STRIP_SIZE.rowH}px`,
+              }}
+            >
+              {rowItems.map((item) => renderCard(item, STRIP_SIZE))}
+            </div>
+          </section>
+        );
+      })}
+
       <div className="reset-row">
         <button
           className="reset-btn"
@@ -389,6 +430,16 @@ export default function OshitakuApp() {
           }}
         >
           🔄 リセット
+        </button>
+        {/* ホーム画面から開いたアプリには再読み込みボタンが無いので、新しい版を読みこむためのボタン。
+            保存したチェックや項目は消えない。古い版が残らないよう、毎回ちがう印（?r=時刻）を付けて読みこむ */}
+        <button
+          className="reload-btn"
+          onClick={() => {
+            location.replace(`${location.pathname}?r=${Date.now()}`);
+          }}
+        >
+          📲 こうしん
         </button>
       </div>
 
@@ -418,6 +469,10 @@ export default function OshitakuApp() {
 }
 
 type CardSize = { rowH: number; emoji: number; label: number; stamp: number; vertical: boolean };
+
+// 下の帯（「あったら」）のカードの大きさ。帯は1行に最大4つ、超えたら2行目へ
+const STRIP_MAX_COLS = 4;
+const STRIP_SIZE: CardSize = { rowH: 64, emoji: 34, label: 24, stamp: 22, vertical: false };
 type ColLayout = { cols: number; size: CardSize };
 
 const GAP = 12; // カードどうしのすきま（CSS の .col-grid gap と合わせる）

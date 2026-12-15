@@ -526,6 +526,7 @@ button {
 
 /* ---------- 下のリセットボタン ---------- */
 .reset-row {
+  position: relative;
   flex: none;
   width: 100%;
   max-width: 1200px;
@@ -608,4 +609,46 @@ button {
   font-size: 14px;
   font-weight: 400;
   margin-top: 6px;
+}
+
+/* 右下の「こうしん」ボタン（アプリを新しい版に読みこみ直す）。リセットより目立たせない */
+.reload-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  opacity: 0.8;
+}
+.night .reload-btn {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* 下の帯（「あったら」）：見出しを左、カードを右に横並び */
+.strip {
+  flex: none;
+  width: 100%;
+  max-width: 1200px;
+  margin: 14px auto 0;
+  display: flex;
+  align-items: center;
+  border-radius: 22px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.strip-head {
+  flex: none;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  margin: 0 16px 0 6px;
+}
+.strip-grid {
+  flex: 1;
+  min-width: 0;
 }
