@@ -16,7 +16,7 @@ const ITEMS_KEY = "oshitaku:items:v2";
 const DONE_KEY = "oshitaku:done:v1";
 // あさの項目を作り直した版。保存済みの「よる」はそのまま残し、「あさ」だけ新しい初期値に1回だけ入れかえる
 const MORNING_VER_KEY = "oshitaku:morningVer";
-const MORNING_VER = "2";
+const MORNING_VER = "3";
 // よるに「あったら」の列を足した版。保存済みのよるの項目は残したまま、足りない初期項目だけ1回だけ足す
 const NIGHT_VER_KEY = "oshitaku:nightVer";
 const NIGHT_VER = "2";
@@ -45,7 +45,7 @@ const DEFAULT_ITEMS: Items = {
     { id: "m6", emoji: "🪥", label: "はみがき（ごはん後）" },
     { id: "m7", emoji: "💊", label: "おくすり" },
     { id: "m8", emoji: "👕", label: "おきがえ" },
-    { id: "m9", emoji: "🔍", label: "わすれものチェック" },
+    { id: "m9", emoji: "💧", label: "すいとう" },
     { id: "m10", emoji: "🎒", label: "ランドセルのじゅんび" },
   ],
   night: [
@@ -131,7 +131,17 @@ export default function OshitakuApp() {
   const [tab, setTab] = useState<TabKey>(autoTab);
   const [items, setItems] = useState<Items>(() => {
     let saved = load<Items>(ITEMS_KEY, DEFAULT_ITEMS);
-    if (localStorage.getItem(MORNING_VER_KEY) !== MORNING_VER) {
+    const morningVer = localStorage.getItem(MORNING_VER_KEY);
+    if (morningVer === "2") {
+      // v3：あさの「わすれものチェック」を「すいとう」に変えた。ほかに直した項目は残すため、その1つだけ入れかえる
+      saved = {
+        ...saved,
+        morning: saved.morning.map((i) =>
+          i.id === "m9" && i.label === "わすれものチェック" ? { ...i, emoji: "💧", label: "すいとう" } : i,
+        ),
+      };
+      localStorage.setItem(MORNING_VER_KEY, MORNING_VER);
+    } else if (morningVer !== MORNING_VER) {
       localStorage.setItem(MORNING_VER_KEY, MORNING_VER);
       saved = { ...saved, morning: DEFAULT_ITEMS.morning };
     }
