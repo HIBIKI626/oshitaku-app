@@ -16,7 +16,7 @@ const ITEMS_KEY = "oshitaku:items:v2";
 const DONE_KEY = "oshitaku:done:v1";
 // あさの項目を作り直した版。保存済みの「よる」はそのまま残し、「あさ」だけ新しい初期値に1回だけ入れかえる
 const MORNING_VER_KEY = "oshitaku:morningVer";
-const MORNING_VER = "3";
+const MORNING_VER = "4";
 // よるに「あったら」の列を足した版。保存済みのよるの項目は残したまま、足りない初期項目だけ1回だけ足す
 const NIGHT_VER_KEY = "oshitaku:nightVer";
 const NIGHT_VER = "2";
@@ -38,14 +38,16 @@ const LONG_PRESS_MS = 2000;
 const DEFAULT_ITEMS: Items = {
   morning: [
     { id: "m1", emoji: "⏰", label: "おきた" },
+    { id: "m11", emoji: "🛏️", label: "おふとんをたたむ" },
     { id: "m2", emoji: "🚽", label: "トイレ" },
     { id: "m3", emoji: "🪥", label: "はみがき" },
     { id: "m4", emoji: "🧼", label: "顔をあらう" },
+    { id: "m12", emoji: "🎀", label: "かみをむすぶ" },
     { id: "m5", emoji: "🍚", label: "ごはん" },
     { id: "m6", emoji: "🪥", label: "はみがき（ごはん後）" },
     { id: "m7", emoji: "💊", label: "おくすり" },
     { id: "m8", emoji: "👕", label: "おきがえ" },
-    { id: "m9", emoji: "💧", label: "すいとう" },
+    { id: "m9", emoji: "💧", label: "すいとうをげんかんにもっていく" },
     { id: "m10", emoji: "🎒", label: "ランドセルのじゅんび" },
   ],
   night: [
@@ -75,6 +77,49 @@ const GROUPS: Record<TabKey, Group[]> = {
     { title: "あったら", strip: true },
   ],
 };
+
+// 保存済みのあさの項目を v4 に直す（おうちの人が直した項目・並び順は残し、必要なところだけ変える）
+function upgradeMorning(list: Item[]): Item[] {
+  let next = list.map((i) =>
+    i.id === "m9" && (i.label === "わすれものチェック" || i.label === "すいとう")
+      ? { ...i, emoji: "💧", label: "すいとうをげんかんにもっていく" }
+      : i,
+  );
+  // [足す項目, どの項目のあとに入れるか]
+  const adds: [string, string][] = [
+    ["m11", "m1"],
+    ["m12", "m4"],
+  ];
+  adds.forEach(([id, afterId]) => {
+    const item = DEFAULT_ITEMS.morning.filter((d) => d.id === id)[0];
+    if (next.some((i) => i.id === id || i.label === item.label)) return;
+    const at = next.findIndex((i) => i.id === afterId);
+    const pos = at >= 0 ? at + 1 : next.length;
+    next = [...next.slice(0, pos), item, ...next.slice(pos)];
+  });
+  return next;
+}
+
+// お正月のかざり：12月26日〜1月15日だけ出す（毎年くり返し。過ぎたら自動でいつもの背景に戻る）
+function isNewYearSeason(): boolean {
+  const d = new Date();
+  const m = d.getMonth() + 1;
+  return (m === 12 && d.getDate() >= 26) || (m === 1 && d.getDate() <= 15);
+}
+
+// 2行になるとき、ことばの途中で切れないように「を・に・の」のあとと「（」の前だけで折り返す
+function withBreaks(label: string) {
+  return label
+    .replace(/(..[をにの])(?=.{2})/g, "$1\u0000")
+    .replace(/(.)（/g, "$1\u0000（")
+    .split("\u0000")
+    .map((part, i) => (
+      <span key={i}>
+        {i > 0 && <wbr />}
+        {part}
+      </span>
+    ));
+}
 
 const groupOf = (item: Item) => item.group ?? 0;
 
@@ -132,14 +177,9 @@ export default function OshitakuApp() {
   const [items, setItems] = useState<Items>(() => {
     let saved = load<Items>(ITEMS_KEY, DEFAULT_ITEMS);
     const morningVer = localStorage.getItem(MORNING_VER_KEY);
-    if (morningVer === "2") {
-      // v3：あさの「わすれものチェック」を「すいとう」に変えた。ほかに直した項目は残すため、その1つだけ入れかえる
-      saved = {
-        ...saved,
-        morning: saved.morning.map((i) =>
-          i.id === "m9" && i.label === "わすれものチェック" ? { ...i, emoji: "💧", label: "すいとう" } : i,
-        ),
-      };
+    if (morningVer === "2" || morningVer === "3") {
+      // v4：「すいとう」の名前を変え、「おふとんをたたむ」「かみをむすぶ」を足した。ほかに直した項目は残す
+      saved = { ...saved, morning: upgradeMorning(saved.morning) };
       localStorage.setItem(MORNING_VER_KEY, MORNING_VER);
     } else if (morningVer !== MORNING_VER) {
       localStorage.setItem(MORNING_VER_KEY, MORNING_VER);
@@ -282,6 +322,7 @@ export default function OshitakuApp() {
     localStorage.setItem(DONE_KEY, JSON.stringify(done));
   }, [done]);
 
+  const newYear = isNewYearSeason();
   const list = items[tab];
   const doneIds = done[tab];
   const count = list.filter((i) => doneIds.includes(i.id)).length;
@@ -324,7 +365,7 @@ export default function OshitakuApp() {
           {item.emoji}
         </span>
         <span className="card-label" data-base={size.label} style={{ fontSize: size.label }}>
-          {item.label}
+          {withBreaks(item.label)}
         </span>
         {isDone && (
           <span className="stamp" style={{ fontSize: size.stamp }}>
@@ -353,7 +394,7 @@ export default function OshitakuApp() {
 
   return (
     <main
-      className={`app ${tab}`}
+      className={`app ${tab} ${newYear ? "newyear" : ""}`}
       // 明るく戻しているあいだに画面をさわったら、明るい時間を延ばす
       onClickCapture={() => {
         if (dim && awake) wakeUp();
@@ -445,6 +486,11 @@ export default function OshitakuApp() {
       })}
 
       <div className="reset-row">
+        {newYear && (
+          <div className="newyear-deco" aria-hidden="true">
+            🎍🐑🎍
+          </div>
+        )}
         <button
           className="reset-btn"
           onClick={() => {
@@ -517,7 +563,14 @@ function computeLayout(
     const avail = H - SAFETY - (split ? COL_PAD : 0) - (hasHead[i] ? HEAD_H : 0);
     const maxRowH = split ? 120 : 200;
     const rowH = Math.max(40, Math.min(maxRowH, Math.floor((avail - (rows - 1) * GAP) / rows)));
-    const longest = Math.max(2, ...g.map((it) => Array.from(it.label).length));
+    // 9文字以上の名前は2行に折り返す前提で数える（長い名前が1つあるだけで全部の文字が小さくなるのを防ぐ）
+    const longest = Math.max(
+      2,
+      ...g.map((it) => {
+        const len = Array.from(it.label).length;
+        return len > 8 ? Math.max(8, Math.ceil(len / 2) + 1) : len;
+      }),
+    );
     const vertical = !split && rowH >= 150;
     let emoji: number;
     let label: number;

@@ -517,7 +517,8 @@ button {
   max-width: 100%;
   max-height: 100%;
   line-height: 1.15;
-  word-break: break-all;
+  word-break: keep-all; /* 折り返す場所は withBreaks（<wbr>）で決める */
+  overflow-wrap: break-word;
 }
 .col-grid .stamp {
   border-width: 4px;
@@ -651,4 +652,48 @@ button {
 .strip-grid {
   flex: 1;
   min-width: 0;
+}
+
+/* ---------- お正月のかざり（12/26〜1/15 だけ。OshitakuApp.tsx の isNewYearSeason で切りかえ） ---------- */
+/* 上から：紅白の帯・下の富士山と初日の出・空の色 */
+.app.newyear.morning {
+  background:
+    repeating-linear-gradient(90deg, #e0453a 0, #e0453a 40px, #ffffff 40px, #ffffff 80px) top / 100% 10px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1180 220' preserveAspectRatio='xMidYMax slice'%3E%3Ccircle cx='375' cy='172' r='62' fill='%23ffc9a8'/%3E%3Ccircle cx='375' cy='172' r='44' fill='%23f2604d'/%3E%3Cpath d='M720 220 L845 120 Q875 108 905 120 L1030 220 Z' fill='%238fb4dc'/%3E%3Cpath d='M845 120 Q875 108 905 120 L932 142 L914 137 L896 152 L876 138 L856 152 L836 137 L818 142 Z' fill='%23ffffff'/%3E%3Cpath d='M0 192 Q150 172 330 194 T700 192 T1180 186 V220 H0 Z' fill='%23f7c66b'/%3E%3Cpath d='M0 208 Q200 192 420 207 T860 206 T1180 202 V220 H0 Z' fill='%23e9a83f'/%3E%3Ccircle cx='236.0' cy='138.0' r='8.6' fill='%23f58ca6'/%3E%3Ccircle cx='247.4' cy='146.3' r='8.6' fill='%23f58ca6'/%3E%3Ccircle cx='243.1' cy='159.7' r='8.6' fill='%23f58ca6'/%3E%3Ccircle cx='228.9' cy='159.7' r='8.6' fill='%23f58ca6'/%3E%3Ccircle cx='224.6' cy='146.3' r='8.6' fill='%23f58ca6'/%3E%3Ccircle cx='236' cy='150' r='5.4' fill='%23ffe27a'/%3E%3Ccircle cx='270.0' cy='170.0' r='5.8' fill='%23f58ca6'/%3E%3Ccircle cx='277.6' cy='175.5' r='5.8' fill='%23f58ca6'/%3E%3Ccircle cx='274.7' cy='184.5' r='5.8' fill='%23f58ca6'/%3E%3Ccircle cx='265.3' cy='184.5' r='5.8' fill='%23f58ca6'/%3E%3Ccircle cx='262.4' cy='175.5' r='5.8' fill='%23f58ca6'/%3E%3Ccircle cx='270' cy='178' r='3.6' fill='%23ffe27a'/%3E%3Ccircle cx='470.0' cy='163.0' r='6.5' fill='%23f58ca6'/%3E%3Ccircle cx='478.6' cy='169.2' r='6.5' fill='%23f58ca6'/%3E%3Ccircle cx='475.3' cy='179.3' r='6.5' fill='%23f58ca6'/%3E%3Ccircle cx='464.7' cy='179.3' r='6.5' fill='%23f58ca6'/%3E%3Ccircle cx='461.4' cy='169.2' r='6.5' fill='%23f58ca6'/%3E%3Ccircle cx='470' cy='172' r='4.0' fill='%23ffe27a'/%3E%3Ccircle cx='1000.0' cy='129.0' r='7.9' fill='%23f58ca6'/%3E%3Ccircle cx='1010.5' cy='136.6' r='7.9' fill='%23f58ca6'/%3E%3Ccircle cx='1006.5' cy='148.9' r='7.9' fill='%23f58ca6'/%3E%3Ccircle cx='993.5' cy='148.9' r='7.9' fill='%23f58ca6'/%3E%3Ccircle cx='989.5' cy='136.6' r='7.9' fill='%23f58ca6'/%3E%3Ccircle cx='1000' cy='140' r='5.0' fill='%23ffe27a'/%3E%3C/svg%3E") bottom / 100% 200px no-repeat,
+    linear-gradient(180deg, #ffe9b8 0%, #fff4e0 45%, #ffd9c7 100%);
+}
+.app.newyear.night {
+  background:
+    repeating-linear-gradient(90deg, #c23a32 0, #c23a32 40px, #f3e9d8 40px, #f3e9d8 80px) top / 100% 10px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1180 220' preserveAspectRatio='xMidYMax slice'%3E%3Ccircle cx='375' cy='172' r='62' fill='%236a5590'/%3E%3Ccircle cx='375' cy='172' r='44' fill='%23f6d873'/%3E%3Cpath d='M720 220 L845 120 Q875 108 905 120 L1030 220 Z' fill='%236e74bd'/%3E%3Cpath d='M845 120 Q875 108 905 120 L932 142 L914 137 L896 152 L876 138 L856 152 L836 137 L818 142 Z' fill='%23e8ebff'/%3E%3Cpath d='M0 192 Q150 172 330 194 T700 192 T1180 186 V220 H0 Z' fill='%236b3f6e'/%3E%3Cpath d='M0 208 Q200 192 420 207 T860 206 T1180 202 V220 H0 Z' fill='%238a3b4c'/%3E%3Ccircle cx='236.0' cy='138.0' r='8.6' fill='%23e87f9a'/%3E%3Ccircle cx='247.4' cy='146.3' r='8.6' fill='%23e87f9a'/%3E%3Ccircle cx='243.1' cy='159.7' r='8.6' fill='%23e87f9a'/%3E%3Ccircle cx='228.9' cy='159.7' r='8.6' fill='%23e87f9a'/%3E%3Ccircle cx='224.6' cy='146.3' r='8.6' fill='%23e87f9a'/%3E%3Ccircle cx='236' cy='150' r='5.4' fill='%23ffe27a'/%3E%3Ccircle cx='270.0' cy='170.0' r='5.8' fill='%23e87f9a'/%3E%3Ccircle cx='277.6' cy='175.5' r='5.8' fill='%23e87f9a'/%3E%3Ccircle cx='274.7' cy='184.5' r='5.8' fill='%23e87f9a'/%3E%3Ccircle cx='265.3' cy='184.5' r='5.8' fill='%23e87f9a'/%3E%3Ccircle cx='262.4' cy='175.5' r='5.8' fill='%23e87f9a'/%3E%3Ccircle cx='270' cy='178' r='3.6' fill='%23ffe27a'/%3E%3Ccircle cx='470.0' cy='163.0' r='6.5' fill='%23e87f9a'/%3E%3Ccircle cx='478.6' cy='169.2' r='6.5' fill='%23e87f9a'/%3E%3Ccircle cx='475.3' cy='179.3' r='6.5' fill='%23e87f9a'/%3E%3Ccircle cx='464.7' cy='179.3' r='6.5' fill='%23e87f9a'/%3E%3Ccircle cx='461.4' cy='169.2' r='6.5' fill='%23e87f9a'/%3E%3Ccircle cx='470' cy='172' r='4.0' fill='%23ffe27a'/%3E%3Ccircle cx='1000.0' cy='129.0' r='7.9' fill='%23e87f9a'/%3E%3Ccircle cx='1010.5' cy='136.6' r='7.9' fill='%23e87f9a'/%3E%3Ccircle cx='1006.5' cy='148.9' r='7.9' fill='%23e87f9a'/%3E%3Ccircle cx='993.5' cy='148.9' r='7.9' fill='%23e87f9a'/%3E%3Ccircle cx='989.5' cy='136.6' r='7.9' fill='%23e87f9a'/%3E%3Ccircle cx='1000' cy='140' r='5.0' fill='%23ffe27a'/%3E%3C/svg%3E") bottom / 100% 200px no-repeat,
+    linear-gradient(180deg, #23254f 0%, #3a3474 60%, #5a3c78 100%);
+}
+.newyear.morning .card {
+  box-shadow: 0 6px 0 rgba(200, 120, 40, 0.28), inset 0 0 0 2px rgba(224, 69, 58, 0.22);
+}
+.newyear.morning .tab.active {
+  background: #e0453a;
+  box-shadow: 0 4px 0 #b5322a;
+}
+/* 背景の絵の上でも読めるように、ボタンの下地をはっきりさせる */
+.newyear.morning .reset-btn,
+.newyear.morning .reload-btn {
+  background: rgba(255, 255, 255, 0.88);
+  opacity: 1;
+}
+.newyear.night .reset-btn,
+.newyear.night .reload-btn {
+  background: rgba(35, 37, 79, 0.85);
+  opacity: 1;
+}
+.newyear-deco {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  -webkit-transform: translateY(-50%);
+  transform: translateY(-50%);
+  font-size: 38px;
+  line-height: 1;
+  letter-spacing: 6px;
+  pointer-events: none;
 }
