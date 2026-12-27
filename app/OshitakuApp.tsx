@@ -100,11 +100,42 @@ function upgradeMorning(list: Item[]): Item[] {
   return next;
 }
 
-// お正月のかざり：12月26日〜1月15日だけ出す（毎年くり返し。過ぎたら自動でいつもの背景に戻る）
-function isNewYearSeason(): boolean {
-  const d = new Date();
-  const m = d.getMonth() + 1;
-  return (m === 12 && d.getDate() >= 26) || (m === 1 && d.getDate() <= 15);
+// 季節の背景。start は始まる日（月×100＋日）で、次の季節が始まる前日まで続く。1年中どれかが出る。
+// 絵と色は make-seasons.mjs（→ app/seasons.css）で作る。期間を変えるときは start だけ直せばよい
+const SEASONS: { name: string; start: number; deco: string }[] = [
+  { name: "yuki", start: 116, deco: "⛄❄️🧣" },
+  { name: "hina", start: 204, deco: "🎎🌸🍡" },
+  { name: "sakura", start: 304, deco: "🌸🐝🌷" },
+  { name: "koinobori", start: 416, deco: "🎏🍃🎏" },
+  { name: "tsuyu", start: 506, deco: "☔🐸🐌" },
+  { name: "tanabata", start: 701, deco: "🎋⭐🎋" },
+  { name: "natsu", start: 708, deco: "🌻🍉🐬" },
+  { name: "tsukimi", start: 901, deco: "🎑🐰🌾" },
+  { name: "halloween", start: 1001, deco: "🎃👻🍬" },
+  { name: "momiji", start: 1101, deco: "🍁🌰🍄" },
+  { name: "xmas", start: 1201, deco: "🎄🎅🎁" },
+  { name: "newyear", start: 1226, deco: "🎍🐑🎍" },
+];
+const BIRTHDAY_DECO = "🎂";
+// おたんじょうび（月×100＋日）。個人情報なのでコードには書かず、設定画面で入れて iPad の中だけに保存する
+const BIRTHDAY_KEY = "oshitaku:birthday:v1";
+
+// 来年以降の干支に自動で合わせる（1月は今年、12月は来年の干支）
+const ETO = ["🐵", "🐔", "🐶", "🐗", "🐭", "🐮", "🐯", "🐰", "🐲", "🐍", "🐴", "🐑"];
+
+// いまの背景。1日の区切りはチェックと同じ朝4時。?season=名前 を付けて開くと、その背景を試しに見られる
+function currentSeason(birthday: number): { name: string; deco: string } {
+  const preview = new URLSearchParams(location.search).get("season");
+  if (preview === "birthday") return { name: "birthday", deco: BIRTHDAY_DECO };
+  const d = new Date(Date.now() - DAY_START_HOUR * 3600 * 1000);
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  const picked = SEASONS.filter((x) => x.name === preview)[0];
+  if (!picked && birthday > 0 && md === birthday) return { name: "birthday", deco: BIRTHDAY_DECO };
+  const started = SEASONS.filter((x) => x.start <= md);
+  const season = picked || started[started.length - 1] || SEASONS[SEASONS.length - 1];
+  if (season.name !== "newyear") return season;
+  const year = d.getFullYear() + (d.getMonth() === 11 ? 1 : 0);
+  return { ...season, deco: `🎍${ETO[year % 12]}🎍` };
 }
 
 // 2行になるとき、ことばの途中で切れないように「を・に・の」のあとと「（」の前だけで折り返す
@@ -198,6 +229,7 @@ export default function OshitakuApp() {
     const saved = load<Done>(DONE_KEY, freshDone());
     return saved.day === today() ? saved : freshDone();
   });
+  const [birthday, setBirthday] = useState<number>(() => load<number>(BIRTHDAY_KEY, 0));
   const [settings, setSettings] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   // 夜の暗い画面
@@ -322,7 +354,11 @@ export default function OshitakuApp() {
     localStorage.setItem(DONE_KEY, JSON.stringify(done));
   }, [done]);
 
-  const newYear = isNewYearSeason();
+  useEffect(() => {
+    localStorage.setItem(BIRTHDAY_KEY, JSON.stringify(birthday));
+  }, [birthday]);
+
+  const season = currentSeason(birthday);
   const list = items[tab];
   const doneIds = done[tab];
   const count = list.filter((i) => doneIds.includes(i.id)).length;
@@ -394,7 +430,7 @@ export default function OshitakuApp() {
 
   return (
     <main
-      className={`app ${tab} ${newYear ? "newyear" : ""}`}
+      className={`app ${tab} season-${season.name}`}
       // 明るく戻しているあいだに画面をさわったら、明るい時間を延ばす
       onClickCapture={() => {
         if (dim && awake) wakeUp();
@@ -486,11 +522,10 @@ export default function OshitakuApp() {
       })}
 
       <div className="reset-row">
-        {newYear && (
-          <div className="newyear-deco" aria-hidden="true">
-            🎍🐑🎍
-          </div>
-        )}
+        <div className="season-deco" aria-hidden="true">
+          {season.deco}
+          {season.name === "birthday" && <span className="season-msg">おたんじょうび おめでとう！</span>}
+        </div>
         <button
           className="reset-btn"
           onClick={() => {
@@ -513,6 +548,8 @@ export default function OshitakuApp() {
           items={items}
           setItems={setItems}
           initialTab={tab}
+          birthday={birthday}
+          setBirthday={setBirthday}
           onResetToday={() => setDone(freshDone())}
           onClose={() => setSettings(false)}
         />
@@ -684,12 +721,16 @@ function Settings({
   items,
   setItems,
   initialTab,
+  birthday,
+  setBirthday,
   onResetToday,
   onClose,
 }: {
   items: Items;
   setItems: (fn: (prev: Items) => Items) => void;
   initialTab: TabKey;
+  birthday: number;
+  setBirthday: (v: number) => void;
   onResetToday: () => void;
   onClose: () => void;
 }) {
@@ -800,6 +841,37 @@ function Settings({
             </div>
           );
         })}
+
+        <div className="birthday-row">
+          <span>🎂 おたんじょうび（この日だけ背景が変わります）</span>
+          <select
+            aria-label="おたんじょうびの月"
+            value={Math.floor(birthday / 100)}
+            onChange={(e) => {
+              const m = Number(e.target.value);
+              setBirthday(m === 0 ? 0 : m * 100 + (birthday % 100 || 1));
+            }}
+          >
+            <option value={0}>なし</option>
+            {Array.from({ length: 12 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1}月
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="おたんじょうびの日"
+            value={birthday % 100 || 1}
+            disabled={birthday === 0}
+            onChange={(e) => setBirthday(Math.floor(birthday / 100) * 100 + Number(e.target.value))}
+          >
+            {Array.from({ length: 31 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1}日
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="settings-foot">
           <button

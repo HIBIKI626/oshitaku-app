@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./seasons.css";
 
 // GitHub Pages ではサイトが /oshitaku-app/ の下に置かれるため、ファイルの場所にこれを付ける
 const BASE = "/oshitaku-app";
